@@ -56,18 +56,67 @@ INSTALL_DEPENDENCIES=0
 if [ ! -f vendor/autoload.php ] || [ "$CURRENT_LOCK_HASH" != "$TARGET_LOCK_HASH" ]; then
     if [ "${RUN_COMPOSER:-0}" != "1" ]; then
         echo "Deploy stopped before reset: Composer dependencies differ or vendor is missing."
-        echo "Verify Composer >= 2.2, then run with RUN_COMPOSER=1."
+        echo "Run with RUN_COMPOSER=1 to check Composer 2.2+ and target PHP requirements first."
         exit 1
     fi
 
     INSTALL_DEPENDENCIES=1
 fi
 
+if [ "$INSTALL_DEPENDENCIES" = "1" ]; then
+    if [ -z "${COMPOSER_BIN:-}" ]; then
+        if command -v composer2 >/dev/null 2>&1; then
+            COMPOSER_BIN="composer2"
+        else
+            COMPOSER_BIN="composer"
+        fi
+    fi
+
+    if ! COMPOSER_PATH="$(command -v -- "$COMPOSER_BIN")"; then
+        echo "Deploy stopped before reset: Composer executable not found: $COMPOSER_BIN"
+        echo "Install Composer 2.2+ or set COMPOSER_BIN to its executable path."
+        exit 1
+    fi
+    COMPOSER_BIN="$COMPOSER_PATH"
+
+    if ! COMPOSER_VERSION="$("$COMPOSER_BIN" --version --no-ansi 2>&1)"; then
+        echo "Deploy stopped before reset: cannot run $COMPOSER_BIN --version."
+        exit 1
+    fi
+
+    if [[ "$COMPOSER_VERSION" =~ Composer[[:space:]]version[[:space:]]([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+        COMPOSER_MAJOR="${BASH_REMATCH[1]}"
+        COMPOSER_MINOR="${BASH_REMATCH[2]}"
+        COMPOSER_RELEASE="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+    else
+        echo "Deploy stopped before reset: cannot identify Composer version."
+        exit 1
+    fi
+
+    if (( COMPOSER_MAJOR != 2 || COMPOSER_MINOR < 2 )); then
+        echo "Deploy stopped before reset: Composer 2.2+ is required; found $COMPOSER_RELEASE."
+        exit 1
+    fi
+    echo "Use Composer $COMPOSER_RELEASE: $COMPOSER_BIN"
+
+    COMPOSER_PREFLIGHT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/kit-deploy-composer.XXXXXX")"
+    trap 'rm -rf -- "$COMPOSER_PREFLIGHT_DIR"' EXIT
+    git show "$COMMIT:composer.json" > "$COMPOSER_PREFLIGHT_DIR/composer.json"
+    git show "$COMMIT:composer.lock" > "$COMPOSER_PREFLIGHT_DIR/composer.lock"
+
+    echo "Check PHP platform requirements from target composer.lock"
+    if ! "$COMPOSER_BIN" --no-ansi --no-interaction --no-plugins --no-scripts \
+        --working-dir="$COMPOSER_PREFLIGHT_DIR" check-platform-reqs --lock --no-dev; then
+        echo "Deploy stopped before reset: target PHP platform requirements are not met."
+        exit 1
+    fi
+fi
+
 git reset --hard "$COMMIT"
 
 if [ "$INSTALL_DEPENDENCIES" = "1" ]; then
     echo "Install PHP dependencies"
-    composer install --no-dev --optimize-autoloader --no-interaction
+    "$COMPOSER_BIN" install --no-dev --optimize-autoloader --no-interaction
 else
     echo "Skip Composer: composer.lock is unchanged and vendor is present"
 fi
