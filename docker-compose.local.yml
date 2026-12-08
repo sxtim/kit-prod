@@ -1,0 +1,93 @@
+name: jk-sputnik-local
+
+services:
+  db:
+    image: quay.io/bitrix24/percona-server:8.0.44-v1-rhel
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LOCAL_DB_ROOT_PASSWORD:?Set LOCAL_DB_ROOT_PASSWORD in .env.local-docker}
+      MYSQL_DATABASE: kit_local
+      MYSQL_USER: kit_local
+      MYSQL_PASSWORD: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD in .env.local-docker}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - database:/var/lib/mysql
+    networks: [application]
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysqladmin ping -h 127.0.0.1 -u root --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  php:
+    image: quay.io/bitrix24/php:8.4.18-fpm-v1-alpine
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    entrypoint: ["php-fpm"]
+    command: ["--nodaemonize", "--fpm-config", "/usr/local/etc/jk-local-fpm.conf"]
+    working_dir: /workspace
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: ${LOCAL_APP_KEY:?Set LOCAL_APP_KEY in .env.local-docker}
+      APP_URL: http://127.0.0.1:${LOCAL_HTTP_PORT:-8590}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: kit_local
+      DB_USERNAME: kit_local
+      DB_PASSWORD: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD}
+      SESSION_DRIVER: file
+      SESSION_SECURE_COOKIE: "false"
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+      TG_TOKEN: ""
+      TG_CHAT_ID: ""
+      AWS_ACCESS_KEY_ID: ""
+      AWS_SECRET_ACCESS_KEY: ""
+      XDEBUG_MODE: "off"
+    volumes:
+      - ${APP_SOURCE:-.}:/workspace
+      - ./docker/local/php-fpm.conf:/usr/local/etc/jk-local-fpm.conf:ro
+    networks: [application]
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt: ["label=disable", "no-new-privileges:true"]
+
+  web:
+    image: quay.io/bitrix24/nginx:1.28.2-v1-alpine
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    entrypoint: ["nginx"]
+    command: ["-c", "/etc/nginx/jk-local.conf", "-g", "daemon off;"]
+    ports:
+      - "127.0.0.1:${LOCAL_HTTP_PORT:-8590}:8080"
+    volumes:
+      - ${APP_SOURCE:-.}:/workspace:ro
+      - ./docker/local/nginx.conf:/etc/nginx/jk-local.conf:ro
+    networks: [frontend, application]
+    depends_on: [php]
+    security_opt: ["label=disable", "no-new-privileges:true"]
+
+  composer:
+    profiles: [tools]
+    image: quay.io/bitrix24/php:8.4.18-fpm-v1-alpine
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    entrypoint: ["composer"]
+    working_dir: /workspace
+    environment:
+      COMPOSER_HOME: /tmp/composer
+      COMPOSER_CACHE_DIR: /workspace/storage/framework/cache/composer
+      COMPOSER_IPRESOLVE: "4"
+      XDEBUG_MODE: "off"
+    volumes:
+      - ${APP_SOURCE:-.}:/workspace
+    network_mode: host
+    security_opt: ["label=disable", "no-new-privileges:true"]
+
+networks:
+  frontend: {}
+  application:
+    internal: true
+
+volumes:
+  database: {}
