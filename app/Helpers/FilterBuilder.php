@@ -35,12 +35,11 @@ class FilterBuilder
         return $requestFilter;
     }
 
-    public static function setApartments(Builder $builder): void
+    public static function setApartments(Builder $builder, array $requestFilter): void
     {
-        $requestFilter = self::prepareRequest();
-
-        if (!$requestFilter) {
-            return;
+        if (!empty($requestFilter['features'])) {
+            // MySQL requires every selected feature to be present in the JSON array.
+            $builder->whereJsonContains('features', $requestFilter['features']);
         }
 
         $range = [

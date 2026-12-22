@@ -4,6 +4,7 @@ namespace App\Orchid\Screens\House;
 
 use App\Models\Jk;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Orchid\Screen\Fields\Input;
 use Orchid\Screen\Fields\Select;
 use Orchid\Screen\Fields\Quill;
@@ -160,6 +161,11 @@ class HouseEditScreen extends Screen
                 Input::make('house.square_kitchen')
                     ->title('Площадь кухни'),
 
+                SelectJson::make('house.features')
+                    ->setValues(House::FEATURES)
+                    ->multiple()
+                    ->title('Особенности'),
+
                 Input::make('house.description_small')
                     ->title('Описание')
                     ->placeholder('Маленькое описание в карточке'),
@@ -206,14 +212,8 @@ class HouseEditScreen extends Screen
      */
     public function createOrUpdate(Request $request)
     {
-        $fields = $request->get('house');
-
-        if (!isset($fields['similar'])) {
-            $fields['similar'] = null;
-        } else {
-            $fields['similar'] = json_encode($fields['similar']);
-        }
-
+        $fields = $this->houseFields($request);
+        abort_unless($this->house instanceof House, 400);
         $this->house->fill($fields)->save();
 
         Alert::info('Сохранено');
@@ -224,19 +224,25 @@ class HouseEditScreen extends Screen
     public function copy(Request $request)
     {
         $copyHouse = new House();
-        $fields = $request->get('house');
-
-        if (!isset($fields['similar'])) {
-            $fields['similar'] = null;
-        } else {
-            $fields['similar'] = json_encode($fields['similar']);
-        }
-
-        $copyHouse->fill($fields)->save();
+        $copyHouse->fill($this->houseFields($request))->save();
 
         Alert::info('Скопировано');
 
         return $this->redirectToEdit($copyHouse, $request);
+    }
+
+    private function houseFields(Request $request): array
+    {
+        $request->validate([
+            'house.features' => ['nullable', 'array', 'list'],
+            'house.features.*' => ['string', 'distinct', Rule::in(array_keys(House::FEATURES))],
+        ]);
+
+        $fields = $request->get('house');
+        $fields['features'] = $fields['features'] ?? null;
+        $fields['similar'] = isset($fields['similar']) ? json_encode($fields['similar']) : null;
+
+        return $fields;
     }
 
     /**

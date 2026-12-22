@@ -19,13 +19,18 @@ class HouseController extends Controller
     {
         // Keep catalog options and slider bounds independent of the current selection.
         $filter = Filter::getApartments();
+        $appliedFilter = Apartments::getInstance()->get();
+        $requestedFeatures = (array) ($appliedFilter['features'] ?? []);
+        $appliedFilter['features'] = array_values(array_filter(
+            array_keys($filter['features'] ?? []),
+            fn ($key) => in_array($key, $requestedFeatures, true)
+        ));
+
         $order = Order::getApartments();
         $items = House::with('jk')->where('active', 1);
         Order::setOrderToBuilderApartments($items);
-        FilterBuilder::setApartments($items);
+        FilterBuilder::setApartments($items, $appliedFilter);
         $items = $items->get();
-        $clickFilter = Apartments::getInstance();
-        $appliedFilter = $clickFilter->get();
 
         return view(
             'pages.house.list',

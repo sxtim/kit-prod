@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+use App\Models\House;
 use App\Models\Jk;
 use App\Models\JkProject;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ class Filter
         $queryResult = DB::table('houses')
             ->where('active', 1)
             ->distinct()
-            ->select('square', 'address', 'rooms', 'time', 'floor', 'jk_id')
+            ->select('square', 'address', 'rooms', 'time', 'floor', 'jk_id', 'features')
             ->selectRaw(Price::APARTMENT_PRICE_SQL . ' AS base_price');
 
         if ($builderModify) {
@@ -43,7 +44,13 @@ class Filter
 
         $queryResult = $queryResult->get();
 
+        $availableFeatures = [];
         foreach ($queryResult as $values) {
+            foreach (json_decode($values->features ?? '[]', true) as $feature) {
+                $availableFeatures[$feature] = true;
+            }
+            unset($values->features);
+
             foreach ($values as $field => $val) {
                 if ( ! isset($result[$field])) {
                     $result[$field] = [];
@@ -53,6 +60,10 @@ class Filter
                     $result[$field][] = $val;
                 }
             }
+        }
+
+        if ($availableFeatures) {
+            $result['features'] = array_intersect_key(House::FEATURES, $availableFeatures);
         }
 
         if (isset($result['jk_id'])) {

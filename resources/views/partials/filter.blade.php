@@ -197,34 +197,27 @@
                         @if(isset($appliedFilter['price']) && isset($appliedFilter['price']['max'])) data-start-max="{{$appliedFilter['price']['max']}}" @endif>
                     </div>
                 </div>
-                <div class="filter__el filter__hidden-elements">
-                    <div class='filter__dropdown' data-filter-key="features">
-                        <label class="filter__dropdown-menu">Особенности</label>
-                        <div class="filter__dropdown-menu-btn">Все особенности</div>
-                        <div class="filter__dropdown-content">
-                            <div class="input_field all-input-field">
-                                <input type="checkbox" class="custom-checkbox checked" id="all-features">
-                                <label for="all-features">Все особенности</label>
-                            </div>
-                            <div class="input_field" data-filter-group="features">
-                                <input type="checkbox" class="custom-checkbox" id="feature-keys" data-value="keys">
-                                <label for="feature-keys">С ключами</label>
-                            </div>
-                            <div class="input_field" data-filter-group="features">
-                                <input type="checkbox" class="custom-checkbox" id="feature-family" data-value="family">
-                                <label for="feature-family">Для семей</label>
-                            </div>
-                            <div class="input_field" data-filter-group="features">
-                                <input type="checkbox" class="custom-checkbox" id="feature-windows" data-value="windows">
-                                <label for="feature-windows">Окна на 2 стороны</label>
-                            </div>
-                            <div class="input_field" data-filter-group="features">
-                                <input type="checkbox" class="custom-checkbox" id="feature-wardrobes" data-value="wardrobes">
-                                <label for="feature-wardrobes">С гардеробными</label>
+                @if(!empty($filter['features']))
+                    @php($selectedFeatures = $appliedFilter['features'] ?? [])
+                    <div class="filter__el filter__hidden-elements">
+                        <div class="filter__dropdown" data-filter-key="features">
+                            <label class="filter__dropdown-menu">Особенности</label>
+                            <div class="filter__dropdown-menu-btn">{{ $selectedFeatures ? implode(', ', array_intersect_key($filter['features'], array_flip($selectedFeatures))) : 'Все особенности' }}</div>
+                            <div class="filter__dropdown-content">
+                                <div class="input_field all-input-field">
+                                    <input type="checkbox" class="custom-checkbox" id="all-features" @checked(!$selectedFeatures)>
+                                    <label for="all-features">Все особенности</label>
+                                </div>
+                                @foreach($filter['features'] as $key => $label)
+                                    <div class="input_field" data-filter-group="features">
+                                        <input type="checkbox" class="custom-checkbox" id="feature-{{ $key }}" data-value="{{ $key }}" @checked(in_array($key, $selectedFeatures, true))>
+                                        <label for="feature-{{ $key }}">{{ $label }}</label>
+                                    </div>
+                                @endforeach
                             </div>
                         </div>
                     </div>
-                </div>
+                @endif
                 <div class="filter__el ">
                     <button class="filter__btn-apartment btn btn-green filter__submit-button" type="button">Показать</button>
                 </div>

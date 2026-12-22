@@ -17,6 +17,17 @@ class House extends Model
 {
     use AsSource, Attachable, Filterable, HasPublicSlug;
 
+    public const FEATURES = [
+        'keys' => 'С ключами',
+        'family' => 'Для семей',
+        'windows' => 'Окна на 2 стороны',
+        'wardrobes' => 'С гардеробными',
+    ];
+
+    protected $casts = [
+        'features' => 'array',
+    ];
+
     protected $guarded = [];
 
     protected $allowedSorts = [
