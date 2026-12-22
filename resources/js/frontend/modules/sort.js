@@ -1,7 +1,9 @@
 export default function initSort() {
     document.querySelectorAll('[data-sort]').forEach(item => {
         item.addEventListener('click', () => {
-            window.location.href = `${window.location.pathname}?order=${item.getAttribute('data-sort')}`;
+            const url = new URL(window.location.href);
+            url.searchParams.set('order', item.dataset.sort);
+            window.location.href = url.href;
         });
     });
 }

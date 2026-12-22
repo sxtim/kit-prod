@@ -49,19 +49,19 @@ class Order
 //                'name' => 'Срок сдачи (раньше)',
 //            ],
             [
-                'field' => 'square-asc',
+                'field' => 'square-desc',
                 'name' => 'Площадь (больше)',
             ],
             [
-                'field' => 'square-desc',
+                'field' => 'square-asc',
                 'name' => 'Площадь (меньше)',
             ],
             [
-                'field' => 'floor-asc',
+                'field' => 'floor-desc',
                 'name' => 'Этаж (выше)',
             ],
             [
-                'field' => 'floor-desc',
+                'field' => 'floor-asc',
                 'name' => 'Этаж (ниже)',
             ],
         ];
@@ -80,11 +80,8 @@ class Order
         $requestOrder = $request->get('order');
 
         switch ($requestOrder) {
-            case 'price-asc':
-                $builder->orderBy(fn ($query) => $query->selectRaw('CASE WHEN sale_price > 0 THEN sale_price ELSE base_price END'));
-                break;
             case 'price-desc':
-                $builder->orderByDesc(fn ($query) => $query->selectRaw('CASE WHEN sale_price > 0 THEN sale_price ELSE base_price END'));
+                $builder->orderByRaw(Price::APARTMENT_PRICE_SQL . ' DESC');
                 break;
             case 'square-asc':
                 $builder->orderBy('square');
@@ -98,8 +95,9 @@ class Order
             case 'floor-desc':
                 $builder->orderByDesc('floor');
                 break;
+            case 'price-asc':
             default:
-                $builder->orderBy('base_price');
+                $builder->orderByRaw(Price::APARTMENT_PRICE_SQL . ' ASC');
         }
     }
 }

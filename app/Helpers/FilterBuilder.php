@@ -3,6 +3,7 @@
 namespace App\Helpers;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class FilterBuilder
 {
@@ -43,8 +44,9 @@ class FilterBuilder
         }
 
         $range = [
-            'price' => 'base_price',
-            'square' => 'square',
+            'price' => DB::raw(Price::APARTMENT_PRICE_SQL),
+            // Compare FLOAT areas at the precision of the 0.1 m² slider.
+            'square' => DB::raw('CAST(square AS DECIMAL(10, 1))'),
             'floor' => 'floor',
         ];
 

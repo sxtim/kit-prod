@@ -198,8 +198,8 @@ document.addEventListener("DOMContentLoaded", function () {
 	const squareSlider = document.getElementById("square-slider")
 	if (squareSlider) {
 		// Получаем минимальное и максимальное значения из атрибутов data-*
-		const minValue = parseInt(squareSlider.dataset.min)
-		const maxValue = parseInt(squareSlider.dataset.max)
+		const minValue = parseFloat(squareSlider.dataset.min)
+		const maxValue = parseFloat(squareSlider.dataset.max)
 		const stepValue = parseFloat(squareSlider.dataset.step)
 
 		// Получаем начальные значения диапазона, если они заданы
@@ -922,18 +922,12 @@ document.addEventListener("DOMContentLoaded", function () {
 	 * @param {HTMLElement} form - форма, из которой были отправлены данные
 	 */
 	async function sendFilterData(filterData, form) {
-		let url = form.getAttribute("action")
-
-		// Кодируем объект filterData в JSON и затем в URL-safe строку
-		const encodedData = encodeURIComponent(JSON.stringify(filterData))
-
-		// Добавляем случайный параметр для предотвращения кэширования
-		const timestamp = new Date().getTime()
-
-		// Формируем URL с данными и timestamp для предотвращения кэширования
-		const getUrl = `${url}?data=${encodedData}&_=${timestamp}`
-
-		// Переходим на URL с фильтрами
-		window.location.href = getUrl
+		const url = new URL(form.action)
+		if (url.pathname === window.location.pathname) {
+			url.search = window.location.search
+		}
+		url.searchParams.set("data", JSON.stringify(filterData))
+		url.searchParams.set("_", Date.now())
+		window.location.href = url.href
 	}
 })

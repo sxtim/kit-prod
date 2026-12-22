@@ -33,8 +33,9 @@ class Filter
 
         $queryResult = DB::table('houses')
             ->where('active', 1)
-            ->groupBy('base_price', 'square', 'address', 'rooms', 'time', 'floor', 'jk_id')
-            ->select('base_price', 'square', 'address', 'rooms', 'time', 'floor', 'jk_id');
+            ->distinct()
+            ->select('square', 'address', 'rooms', 'time', 'floor', 'jk_id')
+            ->selectRaw(Price::APARTMENT_PRICE_SQL . ' AS base_price');
 
         if ($builderModify) {
             $builderModify($queryResult);
