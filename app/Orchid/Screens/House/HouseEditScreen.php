@@ -2,7 +2,9 @@
 
 namespace App\Orchid\Screens\House;
 
+use App\Helpers\Price;
 use App\Models\Jk;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Orchid\Screen\Fields\Input;
@@ -38,7 +40,8 @@ class HouseEditScreen extends Screen
     public function query(House $house): array
     {
         return [
-            'house' => $house
+            'house' => $house,
+            'discount_mode' => $house->discount_percent > 0 ? 'percent' : ($house->sale_price > 0 ? 'price' : 'none'),
         ];
     }
 
@@ -176,14 +179,28 @@ class HouseEditScreen extends Screen
                     ->maxlength(1000),
 
                 Input::make('house.base_price')
-                    ->title('Цена')
+                    ->title('Базовая цена, ₽')
                     ->required(),
 
+                Select::make('discount_mode')
+                    ->options([
+                        'none' => 'Без скидки',
+                        'price' => 'Задать цену по акции',
+                        'percent' => 'Задать скидку в процентах',
+                    ])
+                    ->title('Способ расчёта скидки'),
+
+                Input::make('house.discount_percent')
+                    ->title('Скидка, %')
+                    ->help('От 0,01 до 99,99 %. При изменении базовой цены скидка сохраняется.'),
+
                 Input::make('house.sale_price')
-                    ->title('Цена по акции'),
+                    ->title('Цена по акции, ₽'),
 
                 Input::make('house.price_square')
-                    ->title('Цена за квадратный метр'),
+                    ->readonly()
+                    ->title('Цена за м², ₽')
+                    ->help('Рассчитывается по итоговой цене и общей площади.'),
 
                 Cropper::make('house.layout_img')
                     ->title('Планировка'),
@@ -201,7 +218,8 @@ class HouseEditScreen extends Screen
                     ->fromModel(House::class, 'number')
                     ->multiple()
                     ->title('Похожие квартиры'),
-            ])
+            ]),
+            Layout::view('admin.house.price_script'),
         ];
     }
 
@@ -233,12 +251,37 @@ class HouseEditScreen extends Screen
 
     private function houseFields(Request $request): array
     {
+        $mode = $request->input('discount_mode');
+        $fields = $request->input('house', []);
+        foreach (['base_price', 'sale_price', 'square', 'discount_percent'] as $key) {
+            if (isset($fields[$key]) && is_string($fields[$key])) {
+                $fields[$key] = str_replace([',', ' ', "\u{00A0}", "\u{202F}"], ['.', '', '', ''], $fields[$key]);
+            }
+        }
+        $request->merge(['house' => $fields]);
         $request->validate([
+            'discount_mode' => ['required', Rule::in(['none', 'price', 'percent'])],
+            'house.base_price' => ['required', 'decimal:0,2', 'gt:0', 'max:99999999.99'],
+            'house.square' => ['required', 'decimal:0,2', 'gt:0'],
+            'house.sale_price' => ['exclude_unless:discount_mode,price', 'required', 'decimal:0,2', 'gt:0', 'lt:house.base_price'],
+            'house.discount_percent' => ['exclude_unless:discount_mode,percent', 'required', 'decimal:0,2', 'between:0.01,99.99'],
             'house.features' => ['nullable', 'array', 'list'],
             'house.features.*' => ['string', 'distinct', Rule::in(array_keys(House::FEATURES))],
         ]);
 
-        $fields = $request->get('house');
+        $fields['discount_percent'] = $mode === 'percent' ? $fields['discount_percent'] : null;
+        $fields['sale_price'] = match ($mode) {
+            'percent' => Price::discounted($fields['base_price'], $fields['discount_percent']),
+            'price' => $fields['sale_price'],
+            default => null,
+        };
+        if ($mode === 'percent' && ($fields['sale_price'] <= 0 || $fields['sale_price'] >= $fields['base_price'])) {
+            throw ValidationException::withMessages(['house.discount_percent' => 'Проверьте скидку и цену после округления.']);
+        }
+        $fields['price_square'] = Price::perSquareMeter($fields['base_price'], $fields['sale_price'], $fields['square']);
+        if ($fields['price_square'] > 99999999) {
+            throw ValidationException::withMessages(['house.square' => 'Проверьте площадь и цену квартиры.']);
+        }
         $fields['features'] = $fields['features'] ?? null;
         $fields['similar'] = isset($fields['similar']) ? json_encode($fields['similar']) : null;
 

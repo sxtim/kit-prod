@@ -131,6 +131,14 @@
 
                         </div>
                     </div>
+                    @php($featureLabels = collect($item::FEATURES)->only($item->features ?? []))
+                    @if($featureLabels->isNotEmpty())
+                        <ul class="apartment-info__features" aria-label="Особенности квартиры">
+                            @foreach($featureLabels as $label)
+                                <li class="apartment-info__feature">{{ $label }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
                     <div class="apartment-info__price-wrap">
                         @if($item->sale_price)
                             <p>{{Price::getBaseFormat($item->sale_price)}} ₽</p>
@@ -140,7 +148,9 @@
                         @endif
                     </div>
                     <div class="apartment-info__price-desc">
-                        <span>{{Price::getBaseFormat($item->price_square)}} за м²</span>
+                        @if($item->price_square !== null)
+                            <span>{{Price::getBaseFormat($item->price_square)}} ₽ за м²</span>
+                        @endif
                         @if($item->description_small)
                             <p class='apartment-info__price-txt'>{!! $item->description_small !!}<p/>
                         @endif

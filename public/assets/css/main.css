@@ -684,6 +684,23 @@ html, body {
   color: var(--text-color-gray);
 }
 
+.apartment-info__features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.apartment-info__feature {
+  padding: 6px 10px;
+  background-color: rgba(47, 105, 87, 0.08);
+  color: var(--green);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
 .apartment-info__price-wrap {
   display: flex;
   align-items: flex-end;

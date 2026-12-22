@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helpers\Price;
 use App\Models\Concerns\HasPublicSlug;
 use Illuminate\Database\Eloquent\Model;
 use Orchid\Screen\AsSource;
@@ -46,6 +47,11 @@ class House extends Model
         'number' => Like::class,
         'address' => Like::class,
     ];
+
+    public function getPriceSquareAttribute(): ?int
+    {
+        return Price::perSquareMeter($this->base_price, $this->sale_price, $this->square);
+    }
 
     public function jk(): BelongsTo
     {
