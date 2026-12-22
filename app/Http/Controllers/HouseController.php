@@ -7,7 +7,6 @@ use App\Helpers\FilterBuilder;
 use App\Helpers\Order;
 use App\Models\Banks;
 use App\Models\House;
-use App\Models\Jk;
 use App\Models\Mortgage;
 use App\Support\SlugGenerator;
 use Illuminate\Http\Request;
@@ -18,20 +17,8 @@ class HouseController extends Controller
 {
     public function list()
     {
-        $requestFilter = json_decode((string) request()->get('data'), true);
-        $projectIds = collect($requestFilter['project'] ?? [])
-            ->reject(fn ($value) => $value === 'any')
-            ->filter(fn ($value) => is_numeric($value))
-            ->map(fn ($value) => (int) $value)
-            ->values();
-
-        $filter = Filter::getApartments(function ($builder) use ($projectIds) {
-            if ($projectIds->isEmpty()) {
-                return;
-            }
-
-            $builder->whereIn('jk_id', Jk::whereIn('jk_project_id', $projectIds)->select('id'));
-        });
+        // Keep catalog options and slider bounds independent of the current selection.
+        $filter = Filter::getApartments();
         $order = Order::getApartments();
         $items = House::with('jk')->where('active', 1);
         Order::setOrderToBuilderApartments($items);

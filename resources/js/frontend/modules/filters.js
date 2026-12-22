@@ -333,6 +333,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	const dropdowns = document.querySelectorAll(".filter__dropdown")
 	// Пустой массив для хранения всех контейнеров содержимого дропдаунов
 	const allDropdownContents = []
+	const syncDropdowns = new Map()
 
 	dropdowns.forEach(dropdown => {
 		// Кнопка, которая открывает выпадающее меню
@@ -476,6 +477,19 @@ document.addEventListener("DOMContentLoaded", function () {
 			})
 		}
 
+		// У мобильного и полного фильтра могут быть отдельные списки одного поля.
+		const form = dropdown.closest("form")
+		const key = dropdown.dataset.filterKey
+		if (form && key) {
+			syncDropdowns.set(dropdown, selected => {
+				checkboxes.forEach(input => {
+					input.checked = selected.has(input.dataset.value)
+				})
+				updateButtonText()
+				updateSelectedFields()
+			})
+		}
+
 		// Добавляем обработчики событий для чекбоксов
 		checkboxes.forEach(checkbox => {
 			checkbox.addEventListener("change", function () {
@@ -496,7 +510,18 @@ document.addEventListener("DOMContentLoaded", function () {
 					// Проверяем, нужно ли включить "Любой", обновляем текст и фон
 					checkAndSelectAllInputField()
 					updateButtonText()
-					updateSelectedFields() // Применяем класс .selected к выбранным элементам
+					updateSelectedFields()
+
+					if (form && key) {
+						const selected = new Set(
+							Array.from(checkboxes).filter(input => input.checked).map(input => input.dataset.value)
+						)
+						syncDropdowns.forEach((sync, other) => {
+							if (other !== dropdown && other.dataset.filterKey === key && other.closest("form") === form) {
+								sync(selected)
+							}
+						})
+					}
 				}
 			})
 		})
