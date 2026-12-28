@@ -60,6 +60,9 @@ class SliderMainPageScreen extends Screen
                     return Link::make($item->id)
                         ->route('platform.slider_main_page.edit', $item);
                 }),
+                TD::make('active', 'Активность')->sort()->render(function (SliderMainPage $item) {
+                    return $item->active ? 'Да' : 'Нет';
+                }),
                 TD::make('heading', 'Заголовок')->filter(Input::make()),
                 TD::make('description', 'Описание')->filter(Input::make()),
                 TD::make('created_at', 'Дата публикации')->sort(),
