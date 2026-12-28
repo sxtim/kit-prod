@@ -8,9 +8,13 @@
                         ->getVariantUrl($item->img, \App\Services\ResponsiveImageService::VARIANT_MOBILE) ?: $item->img;
                     $slideImageDesktop = $responsiveImageService
                         ->getVariantUrl($item->img, \App\Services\ResponsiveImageService::VARIANT_DESKTOP) ?: $slideImageMobile;
+                    $slideHasText = filled($item->heading) || filled($item->description);
+                    $slideImageMobile = $item->img_mobile
+                        ? $responsiveImageService->getVariantUrl($item->img_mobile, \App\Services\ResponsiveImageService::VARIANT_MOBILE) ?: $item->img_mobile
+                        : $slideImageMobile;
                 @endphp
                 <div class="swiper-slide">
-                    <div class="slide slide--norway @if($item->img_mobile) slide--has-mobile-image @endif" style="--slide-image-mobile: url({{$item->img_mobile ? $responsiveImageService->getVariantUrl($item->img_mobile, \App\Services\ResponsiveImageService::VARIANT_MOBILE) ?: $item->img_mobile : $slideImageMobile}}); --slide-image-desktop: url({{$slideImageDesktop}});">
+                    <div class="slide slide--norway @if($item->img_mobile) slide--has-mobile-image @endif @unless($slideHasText) slide--without-text @endunless" style="--slide-image-mobile: url({{$slideImageMobile}}); --slide-image-desktop: url({{$slideImageDesktop}});">
                         <div class="slide__header">
                             <h1 class="slide__title" data-swiper-parallax="-100%">
                                 <span>{{$item->heading}}</span></h1>

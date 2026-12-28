@@ -6407,6 +6407,9 @@ input:-webkit-autofill:focus {
 .slide::before {
   content: "";
 }
+.slide.slide--without-text {
+  --linear-bg: none;
+}
 .slide:active {
   cursor: grabbing;
 }
