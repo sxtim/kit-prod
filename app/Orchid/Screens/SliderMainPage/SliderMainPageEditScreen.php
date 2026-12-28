@@ -85,8 +85,12 @@ class SliderMainPageEditScreen extends Screen
                     ->title('Сортировка'),
 
                 Cropper::make('item.img')
-                    ->title('Изображение')
+                    ->title('Изображение для компьютера')
                     ->required(),
+
+                Cropper::make('item.img_mobile')
+                    ->title('Изображение для мобильных устройств')
+                    ->help('Необязательно. Если не задано, используется изображение для компьютера.'),
             ])
         ];
     }

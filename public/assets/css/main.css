@@ -6415,6 +6415,10 @@ input:-webkit-autofill:focus {
     padding-bottom: 60px;
     background-position: -600px center !important;
   }
+
+  .slide.slide--has-mobile-image {
+    background-position: center center !important;
+  }
 }
 @media (min-width: 768px) {
   .slide {
